@@ -224,11 +224,11 @@ build_utils.run_macro(
     },
 )
 
-# The rack body only writes the F mates. J1 is the power plug on the rear face.
+# The rack body only writes the F nodes. J1 is the power plug on the rear face.
 saved = physical_body.load_body()
-mates = list(saved["mate_connectors"]) if saved else []
-if not any(mate["id"] == "J1" for mate in mates):
-    mates.append({
+nodes = list(saved["nodes"]) if saved else []
+if not any(node["id"] == "J1" for node in nodes):
+    nodes.append({
         "id": "J1",
         "location": [0.0, 0.5, units * 1.75 / 2.0],
         "alpha": 0.0,
@@ -236,4 +236,4 @@ if not any(mate["id"] == "J1" for mate in mates):
         "gamma": 0.0,
         "source": "gui",
     })
-    physical_body.save_mates(mates)
+    physical_body.save_nodes(nodes)

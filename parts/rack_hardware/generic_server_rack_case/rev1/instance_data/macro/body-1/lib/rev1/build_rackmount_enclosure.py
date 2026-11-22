@@ -25,14 +25,14 @@ from harnice.utils import cad
 # through the shell. boolean_subtract cuts it out, so the front and the
 # back are both open.
 #
-# Each rack unit gets two mate connectors, one on the front and one on the
+# Each rack unit gets two nodes, one on the front and one on the
 # back, centered on that unit of the opening. F1 and B1 are the bottom unit.
-# Front mates are at y = 0 with gamma -90, so +X points out the front (-Y)
-# and +Z points up. Back mates are at y = depth with gamma 90, so +X points
-# out the back (+Y) and +Z still points up. Each of these mates has source
-# "build", so the next build places them again. A mate with source "gui"
-# keeps the pose saved in attributes.json. A gui mate with the same id
-# replaces the build mate. Other attributes in that file stay.
+# Front nodes are at y = 0 with gamma -90, so +X points out the front (-Y)
+# and +Z points up. Back nodes are at y = depth with gamma 90, so +X points
+# out the back (+Y) and +Z still points up. Each of these nodes has source
+# "build", so the next build places them again. A node with source "gui"
+# keeps the pose saved in attributes.json. A gui node with the same id
+# replaces the build node. Other attributes in that file stay.
 
 if "depth" not in globals() or "units" not in globals():
     raise ValueError("depth and units are required")
@@ -84,17 +84,17 @@ index = 1
 while band_start < z1:
     band = unit if band_start + unit <= z1 else z1 - band_start
     center = band_start + band / 2
-    cad.mate(model, f"F{index}", [0, 0, center], gamma=-90)
-    cad.mate(model, f"B{index}", [0, depth, center], gamma=90)
+    cad.node(model, f"F{index}", [0, 0, center], gamma=-90)
+    cad.node(model, f"B{index}", [0, depth, center], gamma=90)
     band_start += unit
     index += 1
 
-mates_path = fileio.path("attributes")
+nodes_path = fileio.path("attributes")
 saved_body = None
-if os.path.isfile(mates_path):
+if os.path.isfile(nodes_path):
     from harnice.utils import physical_body
 
-    saved_body = physical_body.load_body(mates_path)
+    saved_body = physical_body.load_body(nodes_path)
 if saved_body:
-    cad.keep_gui_mates(model, saved_body["mate_connectors"])
-cad.save_mates(model, mates_path)
+    cad.keep_gui_nodes(model, saved_body["nodes"])
+cad.save_nodes(model, nodes_path)

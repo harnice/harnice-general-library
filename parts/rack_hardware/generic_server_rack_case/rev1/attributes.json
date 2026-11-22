@@ -1,6 +1,6 @@
 {
     "default_refdes": "RACK",
-    "mate_connectors": [
+    "nodes": [
         {
             "id": "U1",
             "location": [

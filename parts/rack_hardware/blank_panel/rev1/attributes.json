@@ -1,6 +1,6 @@
 {
     "default_refdes": "BP",
-    "mate_connectors": [
+    "nodes": [
         {
             "id": "F1",
             "location": [

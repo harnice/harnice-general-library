@@ -28,12 +28,12 @@ from harnice.utils import cad
 # stays the sketch face at z = 0. The orientation passed to attach_png is
 # degrees.
 #
-# Each rack unit gets a mate connector on the faceplate, centered on that
+# Each rack unit gets a node on the faceplate, centered on that
 # unit. F1 is the bottom unit. x is 0, y is 0, and z is the middle of that
-# 1.75 inch band. gamma is -90, so the mate's +X points out of the front
-# and its +Z points up. Each of these mates has source "build", so the next
-# build places them again. A mate with source "gui" keeps the pose saved in
-# attributes.json. A gui mate with the same id replaces the build mate.
+# 1.75 inch band. gamma is -90, so the node's +X points out of the front
+# and its +Z points up. Each of these nodes has source "build", so the next
+# build places them again. A node with source "gui" keeps the pose saved in
+# attributes.json. A gui node with the same id replaces the build node.
 # Other attributes in that file stay.
 
 if "params" not in globals() or not isinstance(params, dict):
@@ -114,16 +114,16 @@ band_start = 0.0
 index = 1
 while band_start < height:
     band = unit if band_start + unit <= height else height - band_start
-    cad.mate(model, f"F{index}", [0, 0, band_start + band / 2], gamma=-90)
+    cad.node(model, f"F{index}", [0, 0, band_start + band / 2], gamma=-90)
     band_start += unit
     index += 1
 
-mates_path = fileio.path("attributes")
+nodes_path = fileio.path("attributes")
 saved_body = None
-if os.path.isfile(mates_path):
+if os.path.isfile(nodes_path):
     from harnice.utils import physical_body
 
-    saved_body = physical_body.load_body(mates_path)
+    saved_body = physical_body.load_body(nodes_path)
 if saved_body:
-    cad.keep_gui_mates(model, saved_body["mate_connectors"])
-cad.save_mates(model, mates_path)
+    cad.keep_gui_nodes(model, saved_body["nodes"])
+cad.save_nodes(model, nodes_path)

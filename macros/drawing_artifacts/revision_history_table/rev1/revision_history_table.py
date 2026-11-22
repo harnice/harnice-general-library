@@ -161,7 +161,7 @@ for symbol in symbols_to_build:
     path_to_symbol = os.path.join(dirpath("instance_data"), symbol.get("instance_name"))
     library_utils.pull(
         symbol,
-        update_instances_list=False,
+        update_instances_file=False,
         destination_directory=path_to_symbol,
     )
 

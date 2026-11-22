@@ -411,7 +411,7 @@ try:
                 "lib_repo": page.get("tblock_lib_repo"),
                 "lib_subpath": page.get("tblock_lib_subpath") or "titleblocks/",
             },
-            update_instances_list=False,
+            update_instances_file=False,
             destination_directory=lib_imported_dirpath,
         )
 

@@ -89,7 +89,7 @@ for instance in input_instances:
     has_shape = False
 
     # Pull bubble from the library if there is a shape
-    if not instance.get("note_affected_instances") == "[]":
+    if instance.get("note_affected_instances") not in ([], "[]"):
         number_column = {
             "lib_repo": instance.get("lib_repo"),
             "lib_subpath": instance.get("lib_subpath"),
@@ -136,7 +136,7 @@ for symbol in symbols_to_build:
     path_to_symbol = os.path.join(dirpath("instance_data"), symbol.get("instance_name"))
     library_utils.pull(
         symbol,
-        update_instances_list=False,
+        update_instances_file=False,
         destination_directory=path_to_symbol,
     )
 

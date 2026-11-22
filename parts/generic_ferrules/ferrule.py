@@ -7,7 +7,7 @@ The catalog's one source of truth is ferrule.csv, next to this file.
     import os
     import sys
 
-    from harnice.lists import instances_list
+    from harnice.lists import instances
     from harnice.utils import library_utils
 
     LIBRARY_REPO = "https://github.com/harnice/harnice-general-library"
@@ -17,13 +17,13 @@ The catalog's one source of truth is ferrule.csv, next to this file.
     )
     import ferrule
 
-    for instance in instances_list.read():
+    for instance in instances.read():
         if instance.get("item_type") != "terminal":
             continue
         gauge = instance.get("wire_gauge_awg")
         if not gauge:
             continue
-        instances_list.modify(
+        instances.modify(
             instance.get("instance_name"),
             {
                 "mpn": ferrule.choose_part(gauge),

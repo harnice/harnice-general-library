@@ -4,7 +4,7 @@ import math
 from collections import defaultdict
 from harnice import fileio
 from harnice.utils import library_utils, svg_utils, build_utils
-from harnice.lists import flattened_network, instances_list
+from harnice.lists import flattened_network, instances
 
 artifact_mpn = "standard_harnice_formboard"
 
@@ -86,7 +86,7 @@ def make_new_flagnote_drawing(instance, location):
     library_utils.pull(
         instance,
         destination_directory=location,
-        update_instances_list=False,
+        update_instances_file=False,
         record_library_history=False,
     )
     flagnote_drawing_path = os.path.join(location, "drawing.svg")
@@ -119,7 +119,7 @@ def is_flying_leads_connector(instance):
 def flying_lead_connectors_at(segment):
     """Names of the "flying leads" connectors at either end node of this segment, in end order."""
     names = []
-    all_instances = instances_list.read()
+    all_instances = instances.read()
     by_name = {row.get("instance_name"): row for row in all_instances}
     for node_name in (segment.get("node_at_end_a"), segment.get("node_at_end_b")):
         group = (by_name.get(node_name) or {}).get("connector_group") or ""
@@ -461,10 +461,10 @@ for instance in input_instances:
 
 # Placement walks each instance's csys chain to the origin. A terminal's chain runs
 # through its conductor-segment row, which is not plotted, so resolve chains against
-# the full instances list (read after the flying-lead csys were written).
+# the full instances file (read after the flying-lead csys were written).
 _plotted_names = {instance.get("instance_name") for instance in input_instances}
 location_instances = list(input_instances) + [
-    row for row in instances_list.read() if row.get("instance_name") not in _plotted_names
+    row for row in instances.read() if row.get("instance_name") not in _plotted_names
 ]
 
 for instance in input_instances:

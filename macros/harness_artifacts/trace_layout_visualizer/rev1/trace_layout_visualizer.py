@@ -1,6 +1,6 @@
 import os
 from harnice import fileio
-from harnice.lists import flattened_network, instances_list
+from harnice.lists import flattened_network, instances
 from harnice.utils import appearance, svg_utils
 
 artifact_mpn = "trace_layout_visualizer"
@@ -102,15 +102,15 @@ def appearance_for_print(appearance_val):
 # ==========================================================================================================
 # Build the bundle network the way the formboard does: node/segment instances placed by
 # their coordinate systems, inches → pixels, Y negated to match the SVG convention.
-# The whole instances list is used regardless of input_instances, because
+# The whole instances file is used regardless of input_instances, because
 # calculate_location has to walk each node's full parent chain.
-instances = instances_list.read()
+instance_rows = instances.read()
 
 network_nodes = {}
 network_segments = {}
-for instance in instances:
+for instance in instance_rows:
     if instance.get("item_type") == "node":
-        x, y, _ = flattened_network.calculate_location(instance, instances)
+        x, y, _ = flattened_network.calculate_location(instance, instance_rows)
         network_nodes[instance.get("instance_name")] = {
             "x": x * PX_PER_INCH,
             "y": y * -PX_PER_INCH,
@@ -155,7 +155,7 @@ for seg_id, seg in network_segments.items():
 
 network_2D = {"nodes": network_nodes, "segments": network_segments}
 
-source_instances = input_instances if input_instances is not None else instances
+source_instances = input_instances if input_instances is not None else instance_rows
 print_instances = []
 for inst in source_instances:
     row = dict(inst)

@@ -3,7 +3,7 @@ import math
 import xlwt
 import os
 from harnice import fileio
-from harnice.lists import instances_list
+from harnice.lists import instances
 from harnice.utils import appearance, circuit_utils, svg_utils
 
 artifact_mpn = "wirelist_exporter"
@@ -171,17 +171,17 @@ def _excel_num_format_for_length(formatted):
 # =============== POPULATE DATA ===============
 wirelist = []
 
-# Prefer explicit input_instances; fall back to a fresh instances list.
+# Prefer explicit input_instances; fall back to a fresh instances file.
 try:
     _input_rows = input_instances
 except NameError:
-    _input_rows = instances_list.read()
+    _input_rows = instances.read()
 
 
 def _instance_named(name):
     if not name:
         return {}
-    for inst in instances_list.read():
+    for inst in instances.read():
         if inst.get("instance_name") == name:
             return inst
     return {}

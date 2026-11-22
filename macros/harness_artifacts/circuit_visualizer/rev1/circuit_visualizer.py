@@ -1,6 +1,6 @@
 import os
 from harnice import fileio
-from harnice.lists import instances_list
+from harnice.lists import instances
 from harnice.utils import circuit_utils, svg_utils
 
 artifact_mpn = "circuit_visualizer"
@@ -200,7 +200,7 @@ except NameError:
 def _instance_named(name):
     if not name:
         return None
-    for inst in instances_list.read():
+    for inst in instances.read():
         if inst.get("instance_name") == name:
             return inst
     return None
@@ -332,13 +332,13 @@ for instance in _input_rows:
                     text_lines.append(port.get("item_type"))
             connector_print_name = ""
             if port.get("connector_group"):
-                conn = instances_list.instance_in_connector_group_with_item_type(
+                conn = instances.instance_in_connector_group_with_item_type(
                     port.get("connector_group"), "device_connector"
                 )
                 if conn:
                     connector_print_name = conn.get("print_name") or ""
                 if not connector_print_name:
-                    conn = instances_list.instance_in_connector_group_with_item_type(
+                    conn = instances.instance_in_connector_group_with_item_type(
                         port.get("connector_group"), "harness_connector"
                     )
                     if conn:

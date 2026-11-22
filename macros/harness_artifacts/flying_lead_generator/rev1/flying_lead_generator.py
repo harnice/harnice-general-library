@@ -1,8 +1,7 @@
 from harnice import fileio
-from harnice.lists import instances_list
+from harnice.lists import instances
 from harnice.lists.flattened_network import read_rows, spans_of
 from harnice.utils import appearance, cable_utils, svg_utils
-import ast
 import math
 import os
 import re
@@ -29,7 +28,7 @@ parent_csys_outputcsys_name="flying_lead_end".
 
 args:
 
-- instance: dict from instances list. one segment instance allowed. requires length
+- instance: dict from instances file. one segment instance allowed. requires length
 - splay_angle: (optional) degrees between neighboring conductors. default 10 (standard_harnice_formboard passes flying_lead_splay_angle)
 - dimension: int, 0 to 100. 0 the dimension is fully transparent (invisible), 100 is fully opaque
 - dimension_units: mm, in, or ft
@@ -93,7 +92,7 @@ _splay_angle = _g.get("splay_angle")
 _splay_angle = 10.0 if _splay_angle in (None, "") else float(_splay_angle)
 
 segment_name = instance.get("instance_name") or ""
-_instances = instances_list.read()
+_instances = instances.read()
 _by_name = {row.get("instance_name"): row for row in _instances}
 
 
@@ -165,13 +164,7 @@ def _natural_key(text):
 
 def _csys_children(row):
     raw = row.get("csys_children")
-    if isinstance(raw, dict):
-        return dict(raw)
-    try:
-        parsed = ast.literal_eval(raw) if raw not in ("", None) else {}
-    except (ValueError, SyntaxError):
-        parsed = {}
-    return dict(parsed) if isinstance(parsed, dict) else {}
+    return dict(raw) if isinstance(raw, dict) else {}
 
 
 # =============== WHICH END SPLAYS ===============
@@ -335,10 +328,10 @@ for lead in leads:
         "y": round(-lead["tip_y"] / 96.0, 4),
         "rotation": round(lead["angle_up"], 4),
     }
-    changes = {"csys_children": str(children)}
+    changes = {"csys_children": children}
     if not hop.get("parent_csys_outputcsys_name"):
         changes["parent_csys_outputcsys_name"] = "origin"
-    instances_list.modify(hop.get("instance_name"), changes)
+    instances.modify(hop.get("instance_name"), changes)
 
     # The same csys on the cavity this conductor ends in (e.g. P4.3), so a terminal
     # can attach to the cavity directly. Parenting the cavity to the segment origin
@@ -347,10 +340,10 @@ for lead in leads:
     if cavity_row is not None:
         cavity_children = _csys_children(cavity_row)
         cavity_children[OUTPUT_CSYS_NAME] = children[OUTPUT_CSYS_NAME]
-        instances_list.modify(
+        instances.modify(
             lead["cavity_name"],
             {
-                "csys_children": str(cavity_children),
+                "csys_children": cavity_children,
                 "parent_csys_instance_name": segment_name,
                 "parent_csys_outputcsys_name": "origin",
             },

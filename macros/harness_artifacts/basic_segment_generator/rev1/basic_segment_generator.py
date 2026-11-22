@@ -9,7 +9,7 @@ artifact_mpn = "basic_segment_generator"
 """
 args:
 
-- instance: dict from instances list. one instance allowed. requires length, diameter, optionally uses length_tolerance and subdivisions
+- instance: dict from instances file. one instance allowed. requires length, diameter, optionally uses length_tolerance and subdivisions
 - dimension: int, 0 to 100. 0 the dimension is fully transparent (invisible), 100 is fully opaque
 - dimension_units: mm, in, or ft
 - scale: scale of the formboard, used to correct dimension size

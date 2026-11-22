@@ -1,8 +1,7 @@
 import os
 import csv
-import ast
 from harnice import fileio
-from harnice.lists import instances_list
+from harnice.lists import instances
 from harnice.utils import svg_utils
 
 artifact_mpn = "tooling_list_exporter"
@@ -42,7 +41,7 @@ def dirpath(target_value):
 
 
 # ================= PROCESS INPUT INSTANCES ===========================================================
-instances = instances_list.read()
+instance_rows = instances.read()
 
 tool_list = []
 tool_table_contents = []
@@ -58,18 +57,10 @@ tool_table_contents.append(
     }
 )
 
-for instance in instances:
+for instance in instance_rows:
     tools = instance.get("lib_tools")
-    if tools not in ["", None]:
-        try:
-            parsed_tools = ast.literal_eval(str(tools))
-        except (ValueError, SyntaxError):
-            continue
-
-        tools_to_add = (
-            parsed_tools if isinstance(parsed_tools, list) else [parsed_tools]
-        )
-        for tool in tools_to_add:
+    if isinstance(tools, list):
+        for tool in tools:
             if tool not in seen_tools:
                 seen_tools.add(tool)
                 tool_list.append(tool)

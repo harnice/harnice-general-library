@@ -8,7 +8,7 @@ import this module, not the generator.
     import os
     import sys
 
-    from harnice.lists import instances_list
+    from harnice.lists import instances
     from harnice.utils import library_utils
 
     LIBRARY_REPO = "https://github.com/harnice/harnice-general-library"
@@ -18,14 +18,14 @@ import this module, not the generator.
     )
     import ring_terminal
 
-    for instance in instances_list.read():
+    for instance in instances.read():
         if instance.get("item_type") != "part":
             continue
         gauge = instance.get("wire_gauge_awg")
         stud = instance.get("stud_size")
         if not gauge or not stud:
             continue
-        instances_list.modify(
+        instances.modify(
             instance.get("instance_name"),
             {
                 "mpn": ring_terminal.choose_part(

@@ -1,15 +1,15 @@
 import os
 import csv
 from harnice import fileio, state
-from harnice.lists import instances_list
+from harnice.lists import instances
 from harnice.utils import svg_utils
 
 artifact_mpn = "bom_table_bottom_up"
 
 # Writes a bill of materials table: {artifact_id}.tsv and {artifact_id}-master.svg.
-# Works in any project type. Reads the instances list and groups every instance
+# Works in any project type. Reads the instances file and groups every instance
 # that has a bom_line_number by that number. Assign the numbers first with
-# instances_list.assign_bom_line_numbers().
+# instances.assign_bom_line_numbers().
 #
 # Each BOM line gets a total row: item bubble, QTY, MFG, MPN. Disclosed
 # instance rows under it are italic. Only the header row is bold.
@@ -24,7 +24,7 @@ artifact_mpn = "bom_table_bottom_up"
 #         column on that line is a number. Otherwise the total stays blank.
 #       Example, built in build.py before the call:
 #           bom_disclosure = {}
-#           for instance in instances_list.read():
+#           for instance in instances.read():
 #               if instance.get("item_type") == "cable" and instance.get("length"):
 #                   bom_disclosure[instance.get("instance_name")] = {
 #                       "Length with margin": float(instance.get("length")) + 12,
@@ -70,14 +70,14 @@ def path(target_value):
 
 # ================= GROUP INSTANCES BY BOM LINE ======================================================
 bom_lines = {}  # line number -> list of instances
-for instance in instances_list.read():
+for instance in instances.read():
     line_number = str(instance.get("bom_line_number") or "").strip()
     if not line_number:
         continue
     if not line_number.isdigit():
         raise ValueError(
             f"Instance {instance.get('instance_name')} has bom_line_number "
-            f"'{line_number}'. Call instances_list.assign_bom_line_numbers() "
+            f"'{line_number}'. Call instances.assign_bom_line_numbers() "
             "before this macro."
         )
     bom_lines.setdefault(int(line_number), []).append(instance)
@@ -86,7 +86,7 @@ if not bom_lines:
     raise ValueError(
         "bom_table_bottom_up found no instances with a bom_line_number. Mark the "
         "instances that belong on the BOM, then call "
-        "instances_list.assign_bom_line_numbers() before this macro."
+        "instances.assign_bom_line_numbers() before this macro."
     )
 
 # ================= DISCLOSE INSTANCES ===============================================================
@@ -118,8 +118,8 @@ arrows_to_build = []
 show_instance_column = any(disclosed[line_number] for line_number in disclosed)
 
 for line_number in sorted(bom_lines):
-    instances = bom_lines[line_number]
-    first = instances[0]
+    instance_rows = bom_lines[line_number]
+    first = instance_rows[0]
     bubble_instance_name = f"bom_table_item-{line_number}-bubble"
 
     # Sum each disclosure column when every disclosed value on this line is a number.
@@ -142,7 +142,7 @@ for line_number in sorted(bom_lines):
             "instance_name": bubble_instance_name,
             "item_type": "flagnote",
         },
-        "qty": len(instances),
+        "qty": len(instance_rows),
         "mfg": first.get("mfg", ""),
         "mpn": first.get("mpn", ""),
     }
@@ -154,7 +154,7 @@ for line_number in sorted(bom_lines):
         "mfg": first.get("mfg", ""),
         "mpn": first.get("mpn", ""),
         "item_type": first.get("item_type", ""),
-        "qty": len(instances),
+        "qty": len(instance_rows),
         "lib_repo": first.get("lib_repo", ""),
         "lib_subpath": first.get("lib_subpath", ""),
     }

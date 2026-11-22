@@ -7,7 +7,7 @@ known. Harness build instructions import this module, not the generator.
     import os
     import sys
 
-    from harnice.lists import instances_list
+    from harnice.lists import instances
     from harnice.utils import library_utils
 
     LIBRARY_REPO = "https://github.com/harnice/harnice-general-library"
@@ -17,7 +17,7 @@ known. Harness build instructions import this module, not the generator.
     )
     import portable_power_cable
 
-    for instance in instances_list.read():
+    for instance in instances.read():
         if instance.get("item_type") != "cable":
             continue
         code = instance.get("cable_type")
@@ -25,7 +25,7 @@ known. Harness build instructions import this module, not the generator.
         n = instance.get("conductors")
         if not code or not gauge or not n:
             continue
-        instances_list.modify(
+        instances.modify(
             instance.get("instance_name"),
             {
                 "mpn": portable_power_cable.choose_part(code, gauge, n),

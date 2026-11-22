@@ -1,7 +1,7 @@
 import os
 
 from harnice import fileio
-from harnice.lists import flattened_network, instances_list
+from harnice.lists import flattened_network, instances
 from harnice.utils import bundle_network_utils, cable_utils, step_utils
 
 artifact_mpn = "harness_step_builder"
@@ -14,14 +14,14 @@ artifact_mpn = "harness_step_builder"
 #    "https://github.com/harnice/harnice-general-library",
 #    artifact_id="harness-step-1",
 #    chosen_network=bundle_network,
-#    input_instances=instances_list.read(),
+#    input_instances=instances.read(),
 # )
 
 # chosen_network: required. The chosen (solved) 3D network dict with "segments"
 # and "nodes". Default harness build passes bundle_network.
 # input_instances: optional. Which instances to write into the STEP. Defaults
-# to instances_list.read(). Omit parents if you like; placement still walks
-# the full instances list.
+# to instances.read(). Omit parents if you like; placement still walks
+# the full instances file.
 
 INCH_TO_MM = step_utils.INCH_TO_MM
 SKIP_MODEL_ITEM_TYPES = {
@@ -81,13 +81,13 @@ try:
 except NameError:
     input_instances = None
 if input_instances in ("", None):
-    input_instances = instances_list.read()
+    input_instances = instances.read()
 if not isinstance(input_instances, (list, tuple)):
     raise ValueError(
         "harness_step_builder argument 'input_instances' must be a list of instance dicts"
     )
 
-world_instances = instances_list.read()
+world_instances = instances.read()
 
 
 def _positive_float(value):

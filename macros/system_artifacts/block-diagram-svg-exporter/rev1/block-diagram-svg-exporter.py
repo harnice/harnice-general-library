@@ -9,7 +9,9 @@ from harnice.utils import pdf_drawings_utils, system_utils
 # artifact_id = unique instance name. The file is {artifact_id}-master.svg.
 # scale = drawing scale baked into the master. 1 is the block diagram size.
 # The show_* arguments are the old block-diagram sheet checkboxes.
-# True leaves that layer visible. False sets display="none".
+# True leaves that layer visible. False sets display="none". Omitted flags are
+# True, except show_harness_traces: harness traces (one trace per harness, as
+# in the console's Analyze harnesses view) are drawn only when it is True.
 #
 # build_utils.run_macro(
 #     "block-diagram-svg-exporter",
@@ -26,6 +28,7 @@ from harnice.utils import pdf_drawings_utils, system_utils
 #     show_harness_labels=True,
 #     show_channel_traces=True,
 #     show_circuit_traces=True,
+#     show_harness_traces=False,
 # )
 
 artifact_mpn = "block-diagram-svg-exporter"
@@ -40,7 +43,11 @@ _SHOW_FLAGS = (
     "show_harness_labels",
     "show_channel_traces",
     "show_circuit_traces",
+    "show_harness_traces",
 )
+
+# Flags that are False when omitted, so existing sheets look the same.
+_OFF_UNLESS_SET = ("show_harness_traces",)
 
 
 def macro_file_structure():
@@ -194,7 +201,7 @@ def export_block_diagram_master_svg(svg_text, master_name, scale, show):
         """Paint order, bottom to top.
 
         Devices and subsystems (and anything else, like the boundary) first,
-        then circuit traces, channel traces, harnesses, external interface
+        then harness traces, circuit traces, channel traces, harnesses, external interface
         flags, and mating connectors last so they are always on top.
         """
         rest = inner
@@ -203,13 +210,14 @@ def export_block_diagram_master_svg(svg_text, master_name, scale, show):
         if traces:
             traces, channel = take_element(traces, "channel_traces")
             traces, circuit = take_element(traces, "circuit_traces")
+            traces, harness = take_element(traces, "harness_traces")
             open_end = traces.find(">") + 1
             close_start = traces.rfind("</")
             traces = (
                 traces[:open_end]
                 + traces[open_end:close_start].rstrip()
                 + "\n"
-                + "\n".join(part for part in (circuit, channel) if part)
+                + "\n".join(part for part in (harness, circuit, channel) if part)
                 + "\n"
                 + traces[close_start:]
             )
@@ -251,6 +259,15 @@ def export_block_diagram_master_svg(svg_text, master_name, scale, show):
     for element_id, visible in group_ids:
         if not visible:
             text = hide_by_id(text, element_id)
+    # Harness traces are saved hidden in the block diagram; show them on request.
+    if show["show_harness_traces"]:
+        needle = 'id="harness_traces"'
+        attr_i = text.find(needle)
+        if attr_i >= 0:
+            start = text.rfind("<", 0, attr_i)
+            gt = text.find(">", start)
+            tag = re.sub(r'\s*\bdisplay\s*=\s*"[^"]*"', "", text[start : gt + 1], count=1)
+            text = text[:start] + tag + text[gt + 1 :]
     text = hide_placed(text, show["show_devices"], show["show_subsystems"])
 
     source_name = contents_name(text)
@@ -286,7 +303,7 @@ def export_block_diagram_master_svg(svg_text, master_name, scale, show):
 
 def _flag(name):
     if name not in globals() or globals()[name] is None:
-        return True
+        return name not in _OFF_UNLESS_SET
     value = globals()[name]
     if isinstance(value, bool):
         return value

@@ -32,7 +32,7 @@ from harnice.utils import cad
 # out the back (+Y) and +Z still points up. Each of these nodes has source
 # "build", so the next build places them again. A node with source "gui"
 # keeps the pose saved in attributes.json. A gui node with the same id
-# replaces the build node. Other attributes in that file stay.
+# as one of these stops the build with an error. Other attributes in that file stay.
 
 if "depth" not in globals() or "units" not in globals():
     raise ValueError("depth and units are required")

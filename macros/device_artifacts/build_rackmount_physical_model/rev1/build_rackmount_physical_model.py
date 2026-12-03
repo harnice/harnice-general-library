@@ -33,8 +33,8 @@ from harnice.utils import cad
 # 1.75 inch band. gamma is -90, so the node's +X points out of the front
 # and its +Z points up. Each of these nodes has source "build", so the next
 # build places them again. A node with source "gui" keeps the pose saved in
-# attributes.json. A gui node with the same id replaces the build node.
-# Other attributes in that file stay.
+# attributes.json. A gui node with the same id as one of these
+# stops the build with an error. Other attributes in that file stay.
 
 if "params" not in globals() or not isinstance(params, dict):
     raise ValueError("params is required")

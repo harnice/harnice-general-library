@@ -621,7 +621,7 @@ if trace_path_instances not in [None, []]:
         network_2D,
         stroke_width=10,
         segment_spacing=20,
-        label_font_size=8,
+        label_font_size=svg_utils.TRACE_LABEL_SIZE_PX / scale,  # 4 pt printed
         from_node_id_field="node_at_end_a",
         to_node_id_field="node_at_end_b",
     )

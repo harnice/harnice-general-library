@@ -20,6 +20,8 @@ input_instances : (optional) restrict the drawing to these instances. Instances 
     Omit to draw every conductor/cable in the project.
 scale : (optional) scale factor for the drawing, same meaning as on the formboard
     (1 is full size). Defaults to 1.
+setback : (optional) inches of harness, at full size, to start each trace back
+    from both of its ends, along the trace. Defaults to 0.
 """
 
 try:
@@ -40,6 +42,13 @@ try:
 except NameError:
     scale = 1
 
+try:
+    setback
+except NameError:
+    setback = 0
+if isinstance(setback, bool) or not isinstance(setback, (int, float)) or setback < 0:
+    raise ValueError(f"setback must be a distance in inches, 0 or more; got {setback!r}")
+
 
 # ==========================================================================================================
 #               GLOBAL SETTINGS
@@ -48,7 +57,6 @@ PX_PER_INCH = 96  # formboard drawing space
 
 TRACE_WIDTH_IN = 0.05  # drawn width of one wire, scales with the drawing
 TRACE_SPACING_IN = 0.2  # lateral spread between parallel wires at a shared node
-LABEL_PRINT_SIZE_PX = 8  # label height on the sheet, held constant across scales
 
 
 # ==========================================================================================================
@@ -162,10 +170,11 @@ for inst in source_instances:
     row["appearance"] = appearance_for_print(inst.get("appearance"))
     print_instances.append(row)
 
-# A key still at the overlay default keeps the sheet number above, so an
-# untouched build matches older drawings. stroke_width is inches.
+# A stroke or spacing still at the overlay default keeps the sheet number
+# above, so an untouched build matches older drawings. stroke_width is inches.
 # segment_spacing is px in this pixel network. label_font_size is the printed
-# px size, divided by scale because the text sits in the scale group.
+# px size (4 pt by default), divided by scale because the text sits in the
+# scale group.
 stroke_width = svg_utils.trace_overlay_style["stroke_width"]
 if stroke_width == svg_utils.TRACE_OVERLAY_STYLE["stroke_width"]:
     stroke_width = TRACE_WIDTH_IN
@@ -173,8 +182,6 @@ segment_spacing = svg_utils.trace_overlay_style["segment_spacing"]
 if segment_spacing == svg_utils.TRACE_OVERLAY_STYLE["segment_spacing"]:
     segment_spacing = TRACE_SPACING_IN * PX_PER_INCH
 label_print_px = svg_utils.trace_overlay_style["label_font_size"]
-if label_print_px == svg_utils.TRACE_OVERLAY_STYLE["label_font_size"]:
-    label_print_px = LABEL_PRINT_SIZE_PX
 
 content_lines = []
 for item_type in trace_item_types:
@@ -189,6 +196,8 @@ for item_type in trace_item_types:
         min_label_segment_length=svg_utils.trace_overlay_style[
             "min_label_segment_length"
         ],
+        # The network is full size, 96 px per inch.
+        setback=setback * PX_PER_INCH,
     )
     layer_id = f"{artifact_id}-{item_type}_traces"
     content_lines.append(f'    <g id="{layer_id}" inkscape:label="{layer_id}">')

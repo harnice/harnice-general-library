@@ -36,9 +36,9 @@ per_instance_disclosure = globals().get("per_instance_disclosure") or {}
 # Shapes drawn straight into the table SVG. They live here instead of the
 # library or instance_data so this macro is self-contained.
 # Numbered bubble in the ITEM cell of each total row. ITEM_NUMBER is replaced per row.
-BUBBLE_SVG = """
+BUBBLE_SVG = f"""
     <circle cx="0" cy="0" r="8.5" fill="#FFFFFF" stroke="#000000"/>
-    <text x="0" y="0" style="font-size:8px;font-family:Arial" text-anchor="middle" dominant-baseline="middle">ITEM_NUMBER</text>
+    <text x="0" y="0" style="font-size:{svg_utils.TEXT_SIZE_PX:.3f}px;font-family:Arial" text-anchor="middle" dominant-baseline="middle">ITEM_NUMBER</text>
   """
 
 # Arrow in the ITEM cell of each disclosed instance row.
@@ -202,7 +202,7 @@ layout_dict = {
 
 format_dict = {
     "globals": {
-        "font_size": 8,
+        "font_size": svg_utils.TEXT_SIZE_PX,
         "font_family": "Arial, Helvetica, sans-serif",
         # 0.2 in rows leave about 1 px above and below the 17 px item bubble.
         "row_height": 0.2 * 96,

@@ -84,14 +84,14 @@
          id="rect37" />
       <text
          x="-396"
-         y="-41"
-         style="font-size:7px;font-family:Arial;font-weight:bold"
+         y="-39"
+         style="font-size:10.667px;font-family:Arial;font-weight:bold"
          text-anchor="start"
          id="text37">DESCRIPTION</text>
       <text
          x="-266"
-         y="-32"
-         style="font-size:7px;font-family:Arial"
+         y="-28"
+         style="font-size:10.667px;font-family:Arial"
          text-anchor="middle"
          id="tblock-key-desc">tblock-key-desc</text>
     </g>
@@ -108,14 +108,14 @@
          id="rect38" />
       <text
          x="-132"
-         y="-41"
-         style="font-size:7px;font-family:Arial;font-weight:bold"
+         y="-39"
+         style="font-size:10.667px;font-family:Arial;font-weight:bold"
          text-anchor="start"
          id="text38">REV</text>
       <text
          x="-109"
-         y="-32"
-         style="font-size:7px;font-family:Arial"
+         y="-28"
+         style="font-size:10.667px;font-family:Arial"
          text-anchor="middle"
          id="tblock-key-rev">tblock-key-rev</text>
     </g>
@@ -132,14 +132,14 @@
          id="rect39" />
       <text
          x="-82"
-         y="-41"
-         style="font-size:7px;font-family:Arial;font-weight:bold"
+         y="-39"
+         style="font-size:10.667px;font-family:Arial;font-weight:bold"
          text-anchor="start"
          id="text39">PAGE DESC</text>
       <text
          x="-42"
-         y="-32"
-         style="font-size:7px;font-family:Arial"
+         y="-28"
+         style="font-size:10.667px;font-family:Arial"
          text-anchor="middle"
          id="tblock-key-pagedesc">tblock-key-pagedesc</text>
     </g>
@@ -156,14 +156,14 @@
          id="rect40" />
       <text
          x="-396"
-         y="-17"
-         style="font-size:7px;font-family:Arial;font-weight:bold"
+         y="-15"
+         style="font-size:10.667px;font-family:Arial;font-weight:bold"
          text-anchor="start"
          id="text40">SCALE</text>
       <text
          x="-361.5"
-         y="-8"
-         style="font-size:7px;font-family:Arial"
+         y="-4"
+         style="font-size:10.667px;font-family:Arial"
          text-anchor="middle"
          id="tblock-key-scale">tblock-key-scale</text>
     </g>
@@ -180,14 +180,14 @@
          id="rect41" />
       <text
          x="-323"
-         y="-17"
-         style="font-size:7px;font-family:Arial;font-weight:bold"
+         y="-15"
+         style="font-size:10.667px;font-family:Arial;font-weight:bold"
          text-anchor="start"
          id="text41">PART NUMBER</text>
       <text
          x="-262"
-         y="-8"
-         style="font-size:7px;font-family:Arial"
+         y="-4"
+         style="font-size:10.667px;font-family:Arial"
          text-anchor="middle"
          id="tblock-key-pn">tblock-key-pn</text>
     </g>
@@ -204,14 +204,14 @@
          id="rect42" />
       <text
          x="-197"
-         y="-17"
-         style="font-size:7px;font-family:Arial;font-weight:bold"
+         y="-15"
+         style="font-size:10.667px;font-family:Arial;font-weight:bold"
          text-anchor="start"
          id="text42">DRAWN BY</text>
       <text
          x="-129.5"
-         y="-8"
-         style="font-size:7px;font-family:Arial"
+         y="-4"
+         style="font-size:10.667px;font-family:Arial"
          text-anchor="middle"
          id="tblock-key-drawnby">tblock-key-drawnby</text>
     </g>
@@ -228,14 +228,14 @@
          id="rect43" />
       <text
          x="-58"
-         y="-17"
-         style="font-size:7px;font-family:Arial;font-weight:bold"
+         y="-15"
+         style="font-size:10.667px;font-family:Arial;font-weight:bold"
          text-anchor="start"
          id="text43">SHEET</text>
       <text
          x="-30"
-         y="-8"
-         style="font-size:7px;font-family:Arial"
+         y="-4"
+         style="font-size:10.667px;font-family:Arial"
          text-anchor="middle"
          id="tblock-key-sheet">tblock-key-sheet</text>
     </g>

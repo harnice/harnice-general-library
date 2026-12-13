@@ -3,7 +3,8 @@ import os
 import re
 
 from harnice import fileio
-from harnice.utils import pdf_drawings_utils, system_utils
+from harnice.utils import block_diagram_utils, pdf_drawings_utils, system_utils
+from harnice.utils import trace_overlays as drawn_overlays
 
 # ARGS
 # artifact_id = unique instance name. The file is {artifact_id}-master.svg.
@@ -12,6 +13,16 @@ from harnice.utils import pdf_drawings_utils, system_utils
 # True leaves that layer visible. False sets display="none". Omitted flags are
 # True, except show_harness_traces: harness traces (one trace per harness, as
 # in the console's Analyze harnesses view) are drawn only when it is True.
+# The channel, circuit and harness traces are the skinny-channels,
+# skinny-circuits and skinny-harnesses overlays drawn earlier in the build
+# instructions.
+# overlays = optional list of trace overlay names (trace_overlays.draw calls
+# made earlier in the build instructions). The sheet then draws exactly those
+# overlays, first listed at the bottom, instead of the channel, circuit and
+# harness traces, and the three show_*_traces flags must be left out. Draw
+# them with print_scale equal to this scale so lengths print at the sizes given.
+# Under the overlays the diagram shows only its devices: show_harnesses,
+# show_mating_connectors and show_harness_labels are False unless set True.
 #
 # build_utils.run_macro(
 #     "block-diagram-svg-exporter",
@@ -29,6 +40,14 @@ from harnice.utils import pdf_drawings_utils, system_utils
 #     show_channel_traces=True,
 #     show_circuit_traces=True,
 #     show_harness_traces=False,
+# )
+#
+# build_utils.run_macro(
+#     "block-diagram-svg-exporter",
+#     "macros/system_artifacts",
+#     "https://github.com/harnice/harnice-general-library",
+#     artifact_id="signal-flow-sheet",
+#     overlays=["signal-flow"],
 # )
 
 artifact_mpn = "block-diagram-svg-exporter"
@@ -48,6 +67,13 @@ _SHOW_FLAGS = (
 
 # Flags that are False when omitted, so existing sheets look the same.
 _OFF_UNLESS_SET = ("show_harness_traces",)
+
+# Flags for the skinny- trace layers. They do not apply when overlays is given.
+_TRACE_FLAGS = ("show_channel_traces", "show_circuit_traces", "show_harness_traces")
+
+# Flags that are False when omitted under overlays: the diagram shows only its
+# devices, with no wires, buses, mating connectors or harness labels.
+_OFF_UNDER_OVERLAYS = ("show_harnesses", "show_mating_connectors", "show_harness_labels")
 
 
 def macro_file_structure():
@@ -301,8 +327,10 @@ def export_block_diagram_master_svg(svg_text, master_name, scale, show):
     )
 
 
-def _flag(name):
+def _flag(name, under_overlays=False):
     if name not in globals() or globals()[name] is None:
+        if under_overlays and name in _OFF_UNDER_OVERLAYS:
+            return False
         return name not in _OFF_UNLESS_SET
     value = globals()[name]
     if isinstance(value, bool):
@@ -323,13 +351,56 @@ if __name__ == "__main__":
         raise FileNotFoundError("Block diagram not found")
     with open(diagram_path, encoding="utf-8") as handle:
         diagram_text = handle.read()
-    try:
-        diagram_text = system_utils.apply_block_diagram_trace_overlays(diagram_text)
-    except ValueError as exc:
-        if "No harness wire segments" not in str(exc):
-            raise
+    overlays = globals().get("overlays")
+    if overlays is not None:
+        if not isinstance(overlays, (list, tuple)) or not all(
+            isinstance(name, str) for name in overlays
+        ):
+            raise TypeError(f"overlays must be a list of overlay names; got {overlays!r}")
+        for flag in _TRACE_FLAGS:
+            if globals().get(flag) is not None:
+                raise TypeError(
+                    f"{flag} does not apply when overlays is given; "
+                    "the sheet draws exactly the overlays listed"
+                )
+        repeated = sorted({name for name in overlays if overlays.count(name) > 1})
+        if repeated:
+            raise ValueError(f"overlays lists {repeated} more than once")
+        available = [overlay["name"] for overlay in drawn_overlays.drawn()]
+        missing = [name for name in overlays if name not in available]
+        if missing:
+            raise ValueError(
+                f"overlays {missing} were not drawn before this macro ran "
+                f"(drawn so far: {available or 'none'}). Call trace_overlays.draw "
+                "for them earlier in the build instructions."
+            )
+        layers = "\n".join(
+            f'<g id="trace-overlay-{name}">{drawn_overlays.read_markup(name)}</g>'
+            for name in overlays
+        )
+        group = f'<g id="applied-traces">\n{layers}\n</g>\n'
+        span = block_diagram_utils.find_svg_element_span(diagram_text, "applied-traces")
+        if span is None:
+            start = end = diagram_text.rfind("</svg>")
+        else:
+            start, _open_end, _close_start, end = span
+        diagram_text = diagram_text[:start] + group + diagram_text[end:]
+    else:
+        skinny_markup = [drawn_overlays.read_markup(name) for name in drawn_overlays.SKINNY_NAMES]
+        if any(markup is not None for markup in skinny_markup):
+            diagram_text = block_diagram_utils.replace_block_diagram_applied_traces(
+                diagram_text, *[markup or "" for markup in skinny_markup]
+            )
+        else:
+            # Build instructions written before trace_overlays: draw the traces
+            # from svg_utils.trace_overlay_style, as before.
+            try:
+                diagram_text = system_utils.apply_block_diagram_trace_overlays(diagram_text)
+            except ValueError as exc:
+                if "No harness wire segments" not in str(exc):
+                    raise
 
-    show = {name: _flag(name) for name in _SHOW_FLAGS}
+    show = {name: _flag(name, overlays is not None) for name in _SHOW_FLAGS}
     master_svg = export_block_diagram_master_svg(
         diagram_text, artifact_id, scale, show
     )

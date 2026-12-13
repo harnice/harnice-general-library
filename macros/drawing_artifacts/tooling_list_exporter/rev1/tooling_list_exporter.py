@@ -81,7 +81,7 @@ layout_dict = {
 
 format_dict = {
     "globals": {
-        "font_size": 8,
+        "font_size": svg_utils.TEXT_SIZE_PX,
         "font_family": "Arial, Helvetica, sans-serif",
         "justify": "left"
     },

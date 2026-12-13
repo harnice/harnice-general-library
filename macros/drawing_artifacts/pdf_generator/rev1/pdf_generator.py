@@ -216,11 +216,11 @@ try:
             cx = (x0 + x1) / 2.0
             label = str(i + 1)
             lines.append(
-                f'<text x="{cx}" y="{oy + 10}" style="font-size:8px;font-family:Arial" '
+                f'<text x="{cx}" y="{oy + 14}" style="font-size:{svg_utils.TEXT_SIZE_PX:.3f}px;font-family:Arial" '
                 f'text-anchor="middle">{label}</text>'
             )
             lines.append(
-                f'<text x="{cx}" y="{oy + oh - 6}" style="font-size:8px;font-family:Arial" '
+                f'<text x="{cx}" y="{oy + oh - 6}" style="font-size:{svg_utils.TEXT_SIZE_PX:.3f}px;font-family:Arial" '
                 f'text-anchor="middle">{label}</text>'
             )
             if i < n_cols - 1:
@@ -240,11 +240,11 @@ try:
             cy = (y0 + y1) / 2.0
             label = letters[i] if i < len(letters) else str(i + 1)
             lines.append(
-                f'<text x="{ox + 10}" y="{cy + 3}" style="font-size:8px;font-family:Arial" '
+                f'<text x="{ox + 10}" y="{cy + 4}" style="font-size:{svg_utils.TEXT_SIZE_PX:.3f}px;font-family:Arial" '
                 f'text-anchor="middle">{label}</text>'
             )
             lines.append(
-                f'<text x="{ox + ow - 10}" y="{cy + 3}" style="font-size:8px;font-family:Arial" '
+                f'<text x="{ox + ow - 10}" y="{cy + 4}" style="font-size:{svg_utils.TEXT_SIZE_PX:.3f}px;font-family:Arial" '
                 f'text-anchor="middle">{label}</text>'
             )
             if i < n_rows - 1:

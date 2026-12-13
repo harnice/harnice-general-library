@@ -355,7 +355,7 @@ for lead in leads:
 arrow_size = 4  # px
 dim_stroke_width = 1  # px
 text_pad = 3  # px
-text_font_size = 8  # px
+text_font_size = svg_utils.TEXT_SIZE_PX  # px, 8 pt printed
 text_font_family = "helvetica"
 
 if _dimension_units == "mm":

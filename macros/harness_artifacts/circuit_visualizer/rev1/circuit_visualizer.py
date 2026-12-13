@@ -47,9 +47,9 @@ circuit_length = 800
 whitespace_length = 24
 
 FONT_FAMILY = "Arial"
-FONT_SIZE = 7
+FONT_SIZE = svg_utils.TEXT_SIZE_PX
 FONT_COLOR = "black"
-line_spacing = 7
+line_spacing = FONT_SIZE
 
 HEADER_HEIGHT = 16
 ROW_HEIGHT = 30
@@ -89,7 +89,7 @@ def plot_text_lines(lines, center_x, center_y, text_group, background=False):
     text_template = (
         f'<text x="{{x}}" y="{{y}}" fill="{FONT_COLOR}" '
         f'text-anchor="middle" dominant-baseline="middle" '
-        f'font-family="{FONT_FAMILY}" font-size="{FONT_SIZE}">{{text}}</text>'
+        f'font-family="{FONT_FAMILY}" font-size="{FONT_SIZE:.3f}">{{text}}</text>'
     )
 
     # Safe width calculation
@@ -171,13 +171,13 @@ def build_header():
     header_group.append(
         f'<text x="{COL1_WIDTH/2}" y="{y0 + HEADER_HEIGHT/2}" '
         f'text-anchor="middle" dominant-baseline="middle" '
-        f'font-family="{FONT_FAMILY}" font-size="{FONT_SIZE+1}" font-weight="bold">{COL1_HEADER}</text>'
+        f'font-family="{FONT_FAMILY}" font-size="{FONT_SIZE:.3f}" font-weight="bold">{COL1_HEADER}</text>'
     )
 
     header_group.append(
         f'<text x="{COL1_WIDTH + COL2_WIDTH/2}" y="{y0 + HEADER_HEIGHT/2}" '
         f'text-anchor="middle" dominant-baseline="middle" '
-        f'font-family="{FONT_FAMILY}" font-size="{FONT_SIZE+1}" font-weight="bold">{COL2_HEADER}</text>'
+        f'font-family="{FONT_FAMILY}" font-size="{FONT_SIZE:.3f}" font-weight="bold">{COL2_HEADER}</text>'
     )
 
     return header_group
@@ -285,7 +285,7 @@ for instance in _input_rows:
     text_group.append(
         f'<text x="{COL1_WIDTH/2}" y="{y_row_top + ROW_HEIGHT/2}" '
         f'text-anchor="middle" dominant-baseline="middle" '
-        f'font-family="{FONT_FAMILY}" font-size="{FONT_SIZE}">'
+        f'font-family="{FONT_FAMILY}" font-size="{FONT_SIZE:.3f}">'
         f"{svg_utils.escape_svg_text(print_name)}</text>"
     )
 

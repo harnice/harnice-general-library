@@ -11,13 +11,6 @@
       <tspan x="50.64932632446232" dy="7.199999999999999" data-line="panel">panel</tspan>
     </text>
     <circle class="connector" data-pin-name="J1" id="J1" cx="0" cy="20" r="0.1" fill="black" style=""/>
-    <g class="connector-glyph" data-connector-glyph="chamfered-rectangle" transform="translate(0,20) rotate(-90) rotate(-90)" id="sde-1793764025694-t5j3hwy">
-      <defs id="cg-mw1kscbi-7tw5t-defs2"/>
-      <path d="m 0,-6.7199998 -2.8799999,0 -2.88,2.8799999 v 7.6799998 l 2.88,2.8799999 2.8799999,0 z" fill="#b4b4b4" stroke="#434343" stroke-width="0.4" stroke-linecap="round" stroke-linejoin="round" id="cg-mw1kscbi-7tw5t-path1" style="stroke:#000000;stroke-width:0.8;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"/>
-      <text xml:space="preserve" id="cg-mw1kscbi-7tw5t-label" class="connector-glyph-text" x="-0.7" y="0" font-family="Helvetica" font-size="4pt" fill="#000000" text-anchor="middle" dominant-baseline="alphabetic" transform="rotate(-90 -0.7 0)" data-text="&quot;ACIN&quot;" data-wrap-width="120">
-        <tspan x="-0.7" dy="0" data-line="ACIN">ACIN</tspan>
-      </text>
-    </g>
   </g>
   <g id="fan_panel-rev1-contents-end"></g>
 </svg>

@@ -65,9 +65,9 @@ layout_dict = {
 
 format_dict = {
     "globals": {
-        "font_size": 8,
+        "font_size": svg_utils.TEXT_SIZE_PX,
         "font_family": "Arial",
-        "row_height": 12,
+        "row_height": 0.16 * 96,
         "stroke_color": "black",
         "stroke_width": 1,
     },

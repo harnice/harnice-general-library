@@ -2,6 +2,7 @@ import os
 import json
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pypdf import PdfWriter
 
 from harnice import cli, fileio, state
@@ -21,15 +22,9 @@ _INKSCAPE_STDERR_IGNORE_SUBSTRINGS = (
 )
 
 
-# One Inkscape process for every page of this macro. It starts with the
-# macro and quits when the macro finishes.
-_inkscape = subprocess.Popen(
-    [resolve_inkscape(), "--shell"],
-    stdin=subprocess.PIPE,
-    stdout=subprocess.PIPE,
-    stderr=subprocess.PIPE,
-    text=True,
-)
+# Inkscape processes that export the pages. They start as soon as the page
+# list is known and quit when the macro finishes.
+_inkscapes = []
 
 # =============== PATHS ===================================================================================
 def macro_file_structure(page_name=None, page_counter=None):
@@ -83,6 +78,21 @@ try:
     duplicates = {name for name in page_names if page_names.count(name) > 1}
     if duplicates:
         raise ValueError(f"Duplicate page name(s) found: {', '.join(duplicates)}")
+
+    # Inkscape is slow to start, so the exporters start here and load while the
+    # pages are prepared. One per page, up to one per CPU. The pages are split
+    # between them and export at the same time.
+    inkscape_binary = resolve_inkscape()
+    for _ in range(max(1, min(len(page_names), os.cpu_count() or 1))):
+        _inkscapes.append(
+            subprocess.Popen(
+                [inkscape_binary, "--shell"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+        )
 
 
     # HOW TO QUERY PAGE SETUP DATA
@@ -509,6 +519,9 @@ try:
             with open(svg_path, encoding="utf-8") as f:
                 page_svg = f.read()
             export_svg = pdf_drawings_utils.strip_configuration_elements(page_svg)
+            # Masters this page does not show would still be read and have their
+            # images embedded. Leave them out of the copy Inkscape gets.
+            export_svg = pdf_drawings_utils.remove_unused_masters(export_svg)
             export_svg = pdf_drawings_utils.rasterize_linked_images(
                 export_svg,
                 os.path.dirname(os.path.abspath(svg_path)),
@@ -522,21 +535,27 @@ try:
                 export_path = export_tmp
             jobs.append((export_path, pdf_path, export_tmp))
 
-        commands = []
-        for export_path, pdf_path, _export_tmp in jobs:
+        # Page n goes to exporter n, wrapping around when there are more pages
+        # than exporters.
+        shares = [[] for _ in _inkscapes]
+        for job_index, (export_path, pdf_path, _export_tmp) in enumerate(jobs):
             # Shell lines are actions. The first colon splits the action from
             # its argument, so a Windows drive letter stays in the path.
             svg_text = os.fspath(export_path).replace("\\", "/")
             pdf_text = os.fspath(pdf_path).replace("\\", "/")
-            commands.append(
+            shares[job_index % len(shares)].append(
                 f"file-open:{svg_text};export-type:pdf;export-filename:{pdf_text};export-do;file-close"
             )
-        commands.append("quit")
-        stderr = ""
-        try:
-            _stdout, stderr = _inkscape.communicate("\n".join(commands) + "\n")
-        except Exception as exc:
-            stderr = str(exc)
+
+        def export_share(process, commands):
+            try:
+                _stdout, stderr = process.communicate("\n".join(commands + ["quit"]) + "\n")
+                return stderr or ""
+            except Exception as exc:
+                return str(exc)
+
+        with ThreadPoolExecutor(max_workers=len(_inkscapes)) as pool:
+            stderr = "\n".join(pool.map(export_share, _inkscapes, shares))
     finally:
         for _export_path, _pdf_path, export_tmp in jobs:
             if export_tmp and os.path.exists(export_tmp):
@@ -554,7 +573,8 @@ try:
         if not os.path.isfile(pdf_path)
     ]
     output_pdf = fileio.path("output pdf", structure_dict=macro_file_structure())
-    if _inkscape.returncode != 0 or missing or kept:
+    failed = any(process.returncode != 0 for process in _inkscapes)
+    if failed or missing or kept:
         removed = os.path.isfile(output_pdf)
         if removed:
             os.remove(output_pdf)
@@ -581,11 +601,12 @@ try:
         for temp in temp_pdfs:
             os.remove(temp)
 finally:
-    if _inkscape.poll() is None:
-        try:
-            _inkscape.stdin.write("quit\n")
-            _inkscape.stdin.flush()
-            _inkscape.wait(timeout=30)
-        except Exception:
-            _inkscape.kill()
-            _inkscape.wait()
+    for process in _inkscapes:
+        if process.poll() is None:
+            try:
+                process.stdin.write("quit\n")
+                process.stdin.flush()
+                process.wait(timeout=30)
+            except Exception:
+                process.kill()
+                process.wait()

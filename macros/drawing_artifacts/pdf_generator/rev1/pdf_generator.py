@@ -78,6 +78,63 @@ try:
     duplicates = {name for name in page_names if page_names.count(name) > 1}
     if duplicates:
         raise ValueError(f"Duplicate page name(s) found: {', '.join(duplicates)}")
+    # Title block text is pasted into the title block SVG as is. A bare & or <
+    # is SVG markup, so Inkscape cannot open the page.
+    for page_number, page in enumerate(page_data.get("pages", []), start=1):
+        for key, value in (page.get("text_replacements") or {}).items():
+            if not isinstance(value, str):
+                continue
+            bad = re.findall(r"<|&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", value)
+            if bad:
+                raise ValueError(
+                    f"Page {page_number} ({page_names[page_number - 1]!r}): the title block "
+                    f"text {key!r} is {value!r}. It has {' and '.join(sorted(set(bad)))}, "
+                    "which the PDF export cannot read. Write & as &amp; and < as &lt; "
+                    "(the PDF still shows & and <), or use other words."
+                )
+
+    # Each page's file path is sent to Inkscape as a typed command.
+    for page_number, name in enumerate(page_names, start=1):
+        page_svg_path = os.fspath(
+            path("user editable page svg", page_name=name, page_counter=page_number)
+        )
+        if ";" in page_svg_path:
+            raise ValueError(
+                f"The project folder has a ; in its path: {page_svg_path}. Inkscape "
+                "reads ; as the end of a command, so the PDF cannot be exported. "
+                "Rename the folder without ;."
+            )
+        if os.name == "nt" and not page_svg_path.isascii():
+            raise ValueError(
+                f"The project folder path has letters or symbols outside plain English "
+                f"(A-Z, 0-9, basic punctuation): {page_svg_path}. On Windows, Inkscape "
+                "cannot be sent that path, so the PDF cannot be exported. Move the "
+                "project to a folder whose path uses plain English."
+            )
+        if os.name == "nt" and len(os.path.abspath(page_svg_path)) >= 260:
+            raise ValueError(
+                f"Page {page_number} file path is {len(os.path.abspath(page_svg_path))} "
+                f"characters: {os.path.abspath(page_svg_path)}. Windows allows 259 unless "
+                "long paths are turned on. Shorten the page name, move the project to a "
+                "shorter folder, or turn on long paths in Windows (LongPathsEnabled)."
+            )
+
+    # Windows locks a PDF that a viewer has open, so the export would only fail
+    # at the very end.
+    output_pdf = fileio.path("output pdf", structure_dict=macro_file_structure())
+
+    def check_pdf_not_open():
+        if not os.path.isfile(output_pdf):
+            return
+        try:
+            open(output_pdf, "ab").close()
+        except PermissionError as exc:
+            raise PermissionError(
+                f"Cannot write {os.path.abspath(output_pdf)}. It is probably open in a PDF "
+                "viewer or browser. Close it and build again."
+            ) from exc
+
+    check_pdf_not_open()
 
     # Inkscape is slow to start, so the exporters start here and load while the
     # pages are prepared. One per page, up to one per CPU. The pages are split
@@ -414,16 +471,32 @@ try:
 
         fileio.silentremove(lib_imported_dirpath)
 
-        library_utils.pull(
-            {
-                "instance_name": f"{artifact_id}-{this_page_name}",
-                "mpn": page.get("tblock_mpn"),
-                "lib_repo": page.get("tblock_lib_repo"),
-                "lib_subpath": page.get("tblock_lib_subpath") or "titleblocks/",
-            },
-            update_instances_file=False,
-            destination_directory=lib_imported_dirpath,
-        )
+        try:
+            library_utils.pull(
+                {
+                    "instance_name": f"{artifact_id}-{this_page_name}",
+                    "mpn": page.get("tblock_mpn"),
+                    "lib_repo": page.get("tblock_lib_repo"),
+                    "lib_subpath": page.get("tblock_lib_subpath") or "titleblocks/",
+                },
+                update_instances_file=False,
+                destination_directory=lib_imported_dirpath,
+            )
+        except OSError as exc:
+            if os.name != "nt":
+                raise
+            # The title block library's files sit deeper than the page files,
+            # so a long path shows up here first.
+            folder = os.path.abspath(lib_imported_dirpath)
+            raise OSError(
+                f"Could not copy title block {page.get('tblock_mpn')!r} for page "
+                f"{page_counter} ({this_page_name!r}) into {folder} ({len(folder)} "
+                f"characters): {exc}. If the error is file not found or invalid "
+                "argument, the path is probably too long: Windows allows 259 "
+                "characters unless long paths are turned on. Shorten the page name, "
+                "move the project to a shorter folder, or turn on long paths in "
+                "Windows (LongPathsEnabled)."
+            ) from exc
 
         tblock_name = f"{artifact_id}-{this_page_name}"
         lib_imported_drawing_filepath = os.path.join(
@@ -454,7 +527,7 @@ try:
         with open(lib_imported_drawing_filepath, "w", encoding="utf-8") as f:
             f.write(svg)
 
-        with open(lib_imported_attributes_filepath) as f:
+        with open(lib_imported_attributes_filepath, encoding="utf-8") as f:
             tblock_attributes = json.load(f)
 
         page_size_in = page.get("page_size_in") or [11.0, 8.5]
@@ -514,7 +587,7 @@ try:
             svg_path = path(
                 "user editable page svg", page_name=this_page_name, page_counter=page_counter
             )
-            pdf_path = svg_path.replace(".svg", ".temp.pdf")
+            pdf_path = svg_path[: -len(".svg")] + ".temp.pdf"
 
             with open(svg_path, encoding="utf-8") as f:
                 page_svg = f.read()
@@ -529,7 +602,7 @@ try:
             export_path = svg_path
             export_tmp = None
             if export_svg != page_svg:
-                export_tmp = svg_path.replace(".svg", ".inkscape.svg")
+                export_tmp = svg_path[: -len(".svg")] + ".inkscape.svg"
                 with open(export_tmp, "w", encoding="utf-8") as f:
                     f.write(export_svg)
                 export_path = export_tmp
@@ -572,11 +645,11 @@ try:
         for _export_path, pdf_path, _export_tmp in jobs
         if not os.path.isfile(pdf_path)
     ]
-    output_pdf = fileio.path("output pdf", structure_dict=macro_file_structure())
     failed = any(process.returncode != 0 for process in _inkscapes)
     if failed or missing or kept:
         removed = os.path.isfile(output_pdf)
         if removed:
+            check_pdf_not_open()
             os.remove(output_pdf)
         for _export_path, pdf_path, _export_tmp in jobs:
             if os.path.isfile(pdf_path):
@@ -595,6 +668,7 @@ try:
         writer = PdfWriter()
         for pdf_path in temp_pdfs:
             writer.append(pdf_path)
+        check_pdf_not_open()
         writer.write(output_pdf)
         writer.close()
 

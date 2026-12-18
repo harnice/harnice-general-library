@@ -11,16 +11,26 @@ artifact_mpn = "standard_harnice_formboard"
 """
 Args:
 artifact_id : "unique identifier for this instance of the macro (drawing-1)"
-input_instances : instances that you want to plot on the formboard. include notes, connectors, etc
+input_instances : instances that you want to plot on the formboard. include notes, connectors, etc. an instance
+    with a blank parent_csys_instance_name has no location, so it is ignored, and so is anything parented to it
+    (like its flagnotes)
 scale : scale factor for the drawing
 rotation : (optional) rotation of the drawing in degrees
 trace_path_item_types: (optional) item_type that should not be plotted but instead paths should be drawn along the bundles
 - dimension: int, 0 to 100. (optional) 0 the dimension is fully transparent (invisible), 100 is fully opaque
+font_size: (optional) printed size of all dimension text (segment lengths, flying leads and linear_dimensions), in
+    points, at any scale. default 8. flagnote text comes from the flagnote drawings and is not affected
 flying_lead_splay_angle: (optional) degrees between neighboring conductors, passed to flying_lead_generator as
     splay_angle. default 10. a segment is drawn with flying_lead_generator if and only if one of its end nodes has a
     harness_connector whose mpn is "flying leads"; every other segment uses basic_segment_generator. "flying leads"
     connectors have no drawing of their own, so they are not plotted. those segments are drawn before anything is
     placed, so terminal instances parented to a flying_lead_end csys can be placed.
+linear_dimensions: (optional) list of point pairs to dimension. Each entry is a tuple of two dicts, from and to:
+    ({"instance_name": "P1", "output_csys": "out1"}, {"instance_name": "P2", "output_csys": "out1"})
+    Leave out output_csys to use that instance's origin instead.
+    One dimension is drawn per entry: the straight distance between the two points, in inches. The line sits
+    beside the points, on the left when looking from "from" to "to"; swap the two to put it on the other side.
+    Points are located the same way as anything placed on that output csys. Default [] (no dimensions).
 """
 
 try:
@@ -34,9 +44,19 @@ except NameError:
     dimension = 100
 
 try:
+    font_size
+except NameError:
+    font_size = 8
+
+try:
     flying_lead_splay_angle
 except NameError:
     flying_lead_splay_angle = 10
+
+try:
+    linear_dimensions
+except NameError:
+    linear_dimensions = []
 
 FLYING_LEADS_MPN = "flying leads"
 
@@ -152,6 +172,7 @@ def make_new_segment_drawing(instance, location, dimension, dimension_units):
         scale=scale,
         dimension=dimension,
         dimension_units=dimension_units,
+        font_size=font_size,
         artifact_id=f"{artifact_id}-{instance.get('instance_name')}",
         instance=instance,
         base_directory=location,
@@ -467,11 +488,28 @@ location_instances = list(input_instances) + [
     row for row in instances.read() if row.get("instance_name") not in _plotted_names
 ]
 
+location_instances_by_name = {}
+for row in location_instances:
+    location_instances_by_name.setdefault(row.get("instance_name"), row)
+
 for instance in input_instances:
     if is_flying_leads_connector(instance):
         continue  # no drawing of its own; flying_lead_generator draws the leads
     if instance.get("item_type") not in unprintable_item_types:
         if instance.get("item_type") not in trace_path_item_types:
+            # Ignore an instance if it, or anything it is parented to, has no parent csys.
+            # A parent name that does not exist is a mistake; calculate_location reports it.
+            ancestor = instance
+            while (
+                ancestor
+                and ancestor.get("instance_name") != "origin"
+                and ancestor.get("parent_csys_instance_name")
+            ):
+                ancestor = location_instances_by_name.get(
+                    ancestor.get("parent_csys_instance_name")
+                )
+            if ancestor and ancestor.get("instance_name") != "origin":
+                continue
             grouped_instances[instance.get("item_type")].append(instance)
         else:
             trace_path_instances.append(instance)
@@ -644,6 +682,100 @@ if trace_path_instances not in [None, []]:
     bundle_lines.append("    </g>")
     group_content["bundle_boundary"] = bundle_lines
 
+
+# ==================================================================================================
+# Linear dimensions between output csys points named in linear_dimensions. They are drawn in
+# formboard space (inside the scale group), with line, arrow and text sizes divided by the
+# scale so they print the same size at any scale, like segment length dimensions.
+if linear_dimensions:
+    if not isinstance(linear_dimensions, (list, tuple)):
+        raise ValueError(
+            f"{artifact_id}: linear_dimensions must be a list of (from, to) tuples"
+        )
+    instances_by_name = {row.get("instance_name"): row for row in location_instances}
+    dim_offset = 24 / scale
+    arrow = 4 / scale
+    dim_stroke = 1 / scale
+    font_px = font_size * 96 / 72 / scale
+    pad = 3 / scale
+    dim_lines = ['    <g id="linear-dimensions">']
+    for number, pair in enumerate(linear_dimensions, start=1):
+        where = f"{artifact_id}: linear_dimensions entry {number}"
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            raise ValueError(f"{where} must be a tuple of two dicts (from, to)")
+        points = []
+        for end, point in zip(("from", "to"), pair):
+            if (
+                not isinstance(point, dict)
+                or "instance_name" not in point
+                or not set(point) <= {"instance_name", "output_csys"}
+            ):
+                raise ValueError(
+                    f"{where}: the {end} point must be a dict with the key instance_name "
+                    f"and optionally output_csys, got {point!r}"
+                )
+            name = point["instance_name"]
+            row = instances_by_name.get(name)
+            if row is None:
+                raise ValueError(f"{where}: no instance named {name!r}")
+            if "output_csys" not in point:
+                # No output csys: the instance's own origin.
+                x, y, _ = flattened_network.calculate_location(row, location_instances)
+            else:
+                csys = point["output_csys"]
+                children = fileio.parse_jsonish(row.get("csys_children")) or {}
+                if csys not in children:
+                    raise ValueError(
+                        f"{where}: instance {name!r} has no output csys {csys!r}. "
+                        f"It has: {', '.join(sorted(children)) or 'none'}"
+                    )
+                # A stand-in placed on that output csys finds its location like any placed part.
+                stand_in = {
+                    "instance_name": f"{artifact_id}-linear-dimension-point",
+                    "parent_csys_instance_name": name,
+                    "parent_csys_outputcsys_name": csys,
+                }
+                x, y, _ = flattened_network.calculate_location(
+                    stand_in, location_instances + [stand_in]
+                )
+            points.append((x * 96, y * -96))
+        (x1, y1), (x2, y2) = points
+        length_px = math.hypot(x2 - x1, y2 - y1)
+        if length_px < 1e-9:
+            raise ValueError(f"{where}: the from and to points are the same place")
+        ux, uy = (x2 - x1) / length_px, (y2 - y1) / length_px
+        px, py = uy, -ux  # left of from → to as drawn (SVG y points down)
+        ox1, oy1 = x1 + px * dim_offset, y1 + py * dim_offset
+        ox2, oy2 = x2 + px * dim_offset, y2 + py * dim_offset
+        text = f"{length_px / 96:.2f} in"
+        label_width = len(text) * font_px * 0.5625 + 2 * pad
+        label_height = font_px + 2 * pad
+        angle = math.degrees(math.atan2(uy, ux))
+        if 90.0 < angle % 360.0 < 270.0:
+            angle += 180.0
+        mx, my = (ox1 + ox2) / 2, (oy1 + oy2) / 2
+        line_style = f'stroke="#000000" stroke-width="{dim_stroke}"'
+        dim_lines += [
+            f'      <g id="linear-dimension-{number}">',
+            f'        <line x1="{x1}" y1="{y1}" x2="{ox1}" y2="{oy1}" {line_style} />',
+            f'        <line x1="{x2}" y1="{y2}" x2="{ox2}" y2="{oy2}" {line_style} />',
+            f'        <line x1="{ox1 + ux * arrow}" y1="{oy1 + uy * arrow}" '
+            f'x2="{ox2 - ux * arrow}" y2="{oy2 - uy * arrow}" {line_style} />',
+            f'        <path d="M {ox1},{oy1} L {ox1 + ux * arrow + px * arrow / 2},{oy1 + uy * arrow + py * arrow / 2} '
+            f'L {ox1 + ux * arrow - px * arrow / 2},{oy1 + uy * arrow - py * arrow / 2} z" fill="#000000" />',
+            f'        <path d="M {ox2},{oy2} L {ox2 - ux * arrow + px * arrow / 2},{oy2 - uy * arrow + py * arrow / 2} '
+            f'L {ox2 - ux * arrow - px * arrow / 2},{oy2 - uy * arrow - py * arrow / 2} z" fill="#000000" />',
+            f'        <g transform="translate({mx},{my}) rotate({angle})">',
+            f'          <rect x="{-label_width / 2}" y="{-label_height / 2}" width="{label_width}" '
+            f'height="{label_height}" fill="#ffffff" />',
+            f'          <text x="0" y="0" font-size="{font_px}px" font-family="helvetica" '
+            f'text-anchor="middle" dominant-baseline="middle" fill="#000000">{text}</text>',
+            "        </g>",
+            "      </g>",
+        ]
+    dim_lines.append("    </g>")
+    group_content["linear_dimensions"] = dim_lines
+    layer_order.insert(0, "linear_dimensions")
 
 # Assemble content_lines in SVG write order (back to front = reverse of layer_order)
 content_lines = []

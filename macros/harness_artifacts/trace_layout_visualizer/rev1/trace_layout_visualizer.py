@@ -21,7 +21,13 @@ input_instances : (optional) restrict the drawing to these instances. Instances 
 scale : (optional) scale factor for the drawing, same meaning as on the formboard
     (1 is full size). Defaults to 1.
 setback : (optional) inches of harness, at full size, to start each trace back
-    from both of its ends, along the trace. Defaults to 0.
+    from both of its ends, along the trace. Defaults to 4.
+spacing : (optional) inches between the centers of parallel traces, at full size.
+    Defaults to the project's trace overlay segment_spacing if that has been
+    changed, otherwise 0.2.
+font_size : (optional) printed height of the trace labels in points, whatever the
+    scale. Defaults to the project's trace overlay label_font_size if that has
+    been changed, otherwise 6.
 """
 
 try:
@@ -45,9 +51,27 @@ except NameError:
 try:
     setback
 except NameError:
-    setback = 0
+    setback = 4
 if isinstance(setback, bool) or not isinstance(setback, (int, float)) or setback < 0:
     raise ValueError(f"setback must be a distance in inches, 0 or more; got {setback!r}")
+
+try:
+    spacing
+except NameError:
+    spacing = None
+if spacing is not None and (
+    isinstance(spacing, bool) or not isinstance(spacing, (int, float)) or spacing <= 0
+):
+    raise ValueError(f"spacing must be a distance in inches, more than 0; got {spacing!r}")
+
+try:
+    font_size
+except NameError:
+    font_size = None
+if font_size is not None and (
+    isinstance(font_size, bool) or not isinstance(font_size, (int, float)) or font_size <= 0
+):
+    raise ValueError(f"font_size must be a size in points, more than 0; got {font_size!r}")
 
 
 # ==========================================================================================================
@@ -57,6 +81,7 @@ PX_PER_INCH = 96  # formboard drawing space
 
 TRACE_WIDTH_IN = 0.05  # drawn width of one wire, scales with the drawing
 TRACE_SPACING_IN = 0.2  # lateral spread between parallel wires at a shared node
+LABEL_FONT_SIZE_PT = 6  # printed size of the trace labels, does not scale
 
 
 # ==========================================================================================================
@@ -173,15 +198,20 @@ for inst in source_instances:
 # A stroke or spacing still at the overlay default keeps the sheet number
 # above, so an untouched build matches older drawings. stroke_width is inches.
 # segment_spacing is px in this pixel network. label_font_size is the printed
-# px size (4 pt by default), divided by scale because the text sits in the
-# scale group.
+# px size, divided by scale because the text sits in the scale group.
 stroke_width = svg_utils.trace_overlay_style["stroke_width"]
 if stroke_width == svg_utils.TRACE_OVERLAY_STYLE["stroke_width"]:
     stroke_width = TRACE_WIDTH_IN
 segment_spacing = svg_utils.trace_overlay_style["segment_spacing"]
 if segment_spacing == svg_utils.TRACE_OVERLAY_STYLE["segment_spacing"]:
     segment_spacing = TRACE_SPACING_IN * PX_PER_INCH
+if spacing is not None:
+    segment_spacing = spacing * PX_PER_INCH
 label_print_px = svg_utils.trace_overlay_style["label_font_size"]
+if label_print_px == svg_utils.TRACE_OVERLAY_STYLE["label_font_size"]:
+    label_print_px = LABEL_FONT_SIZE_PT * PX_PER_INCH / 72
+if font_size is not None:
+    label_print_px = font_size * PX_PER_INCH / 72
 
 content_lines = []
 for item_type in trace_item_types:

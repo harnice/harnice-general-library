@@ -32,6 +32,7 @@ args:
 - splay_angle: (optional) degrees between neighboring conductors. default 10 (standard_harnice_formboard passes flying_lead_splay_angle)
 - dimension: int, 0 to 100. 0 the dimension is fully transparent (invisible), 100 is fully opaque
 - dimension_units: mm, in, or ft
+- font_size: printed size of the dimension text in points. default 8
 - scale: scale of the formboard, used to correct dimension and outline size
 """
 
@@ -86,6 +87,7 @@ _g = globals()
 _dimension = _g.get("dimension", 50)
 _dimension = int(_dimension) if _dimension is not None else 50
 _dimension_units = (_g.get("dimension_units") or "in").strip().lower()
+_font_size = _g.get("font_size", 8)
 _scale = float(_g.get("scale", 1.0)) if _g.get("scale") is not None else 1.0
 
 _splay_angle = _g.get("splay_angle")
@@ -355,7 +357,7 @@ for lead in leads:
 arrow_size = 4  # px
 dim_stroke_width = 1  # px
 text_pad = 3  # px
-text_font_size = svg_utils.TEXT_SIZE_PX  # px, 8 pt printed
+text_font_size = _font_size * 96 / 72  # points to px
 text_font_family = "helvetica"
 
 if _dimension_units == "mm":
@@ -382,7 +384,7 @@ widest = max(
 dim_offset = widest + 12 / _scale
 
 dim_label_text = f"{length_inches * unit_scale} {instance.get('length_tolerance') or ''}".strip() + unit_str
-label_width_s = max(len(dim_label_text) * 6 + 2 * text_pad, 12) / _scale
+label_width_s = max(len(dim_label_text) * text_font_size * 0.5625 + 2 * text_pad, 12) / _scale
 ox1, oy1 = x1 + px * dim_offset, y1 + py * dim_offset
 ox2, oy2 = x2 + px * dim_offset, y2 + py * dim_offset
 stroke = f'stroke="{dim_color}" stroke-width="{_fmt(dim_stroke_width_s)}"'

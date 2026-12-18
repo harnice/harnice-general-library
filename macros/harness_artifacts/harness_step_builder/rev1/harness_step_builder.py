@@ -21,7 +21,8 @@ artifact_mpn = "harness_step_builder"
 # and "nodes". Default harness build passes bundle_network.
 # input_instances: optional. Which instances to write into the STEP. Defaults
 # to instances.read(). Omit parents if you like; placement still walks
-# the full instances file.
+# the full instances file. An instance with a blank parent_csys_instance_name
+# has no location, so its model is ignored, and so is anything parented to it.
 
 INCH_TO_MM = step_utils.INCH_TO_MM
 SKIP_MODEL_ITEM_TYPES = {
@@ -270,8 +271,25 @@ for instance in input_instances:
             bodies, name, hops, segments_by_id, diameter, segment_instances, nodes_by_id
         )
 
+world_instances_by_name = {}
+for row in world_instances:
+    world_instances_by_name.setdefault(row.get("instance_name"), row)
+
 for instance in input_instances:
     if instance.get("item_type") in SKIP_MODEL_ITEM_TYPES:
+        continue
+    # Ignore an instance if it, or anything it is parented to, has no parent csys.
+    # A parent name that does not exist is a mistake; calculate_location_3d reports it.
+    ancestor = world_instances_by_name.get(instance.get("instance_name"))
+    while (
+        ancestor
+        and ancestor.get("instance_name") != "origin"
+        and ancestor.get("parent_csys_instance_name")
+    ):
+        ancestor = world_instances_by_name.get(
+            ancestor.get("parent_csys_instance_name")
+        )
+    if ancestor and ancestor.get("instance_name") != "origin":
         continue
     model_path = _instance_model_path(instance)
     if model_path is None or not os.path.isfile(model_path):

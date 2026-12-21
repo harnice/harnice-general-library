@@ -1,3 +1,4 @@
+import html
 import os
 from harnice import fileio
 from harnice.lists import rev_history
@@ -69,6 +70,10 @@ columns_list = [
         "width": 0.6 * 96,
     },
     {
+        "name": "ticket",
+        "width": 0.75 * 96,
+    },
+    {
         "name": "drawn",
         "width": 0.6 * 96,
     },
@@ -93,6 +98,7 @@ rev_history_table_contents = [
             "rev": "REV",
             "update": "UPDATE",
             "status": "STATUS",
+            "ticket": "TICKET",
             "drawn": "DRAWN",
             "checked": "CHECKED",
             "started": "STARTED",
@@ -105,6 +111,9 @@ rev_history_table_contents = [
 symbols_to_build = []
 
 for rev in rev_history.info(all=True):
+    ticket_url = rev.get("release_ticket_url")
+    ticket_text = rev.get("releaseticket") or ("LINK" if ticket_url else "")
+    ticket = {"text": html.escape(ticket_text), "url": ticket_url}
     if rev.get("affectedinstances") not in ["", None, []]:
         bubble_instance = {
             "instance_name": f"bubble{rev.get('rev')}",
@@ -121,6 +130,7 @@ for rev in rev_history.info(all=True):
                     "rev": bubble_instance,
                     "update": rev.get("revisionupdates"),
                     "status": rev.get("status"),
+                    "ticket": ticket,
                     "drawn": rev.get("drawnby"),
                     "checked": rev.get("checkedby"),
                     "started": rev.get("datestarted"),
@@ -137,6 +147,7 @@ for rev in rev_history.info(all=True):
                     "rev": rev.get("rev"),
                     "update": rev.get("revisionupdates"),
                     "status": rev.get("status"),
+                    "ticket": ticket,
                     "drawn": rev.get("drawnby"),
                     "checked": rev.get("checkedby"),
                     "started": rev.get("datestarted"),

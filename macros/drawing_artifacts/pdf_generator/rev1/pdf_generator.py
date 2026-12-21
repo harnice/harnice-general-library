@@ -666,8 +666,11 @@ try:
         # Merge into the project root (rev directory). Omit base_directory so this
         # does not land under instance_data/macro/{artifact_id}/.
         writer = PdfWriter()
-        for pdf_path in temp_pdfs:
+        for page_number, pdf_path in enumerate(temp_pdfs):
             writer.append(pdf_path)
+            page_svg_path = pdf_path[: -len(".temp.pdf")] + ".svg"
+            with open(page_svg_path, encoding="utf-8") as f:
+                pdf_drawings_utils.add_pdf_links(writer, page_number, f.read())
         check_pdf_not_open()
         writer.write(output_pdf)
         writer.close()

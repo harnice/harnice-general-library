@@ -3,7 +3,7 @@ import os
 import re
 
 from harnice import fileio
-from harnice.utils import block_diagram_utils, pdf_drawings_utils, system_utils
+from harnice.utils import block_diagram_utils, pdf_drawings_utils, system_symbol_utils, system_utils
 from harnice.utils import trace_overlays as drawn_overlays
 
 # ARGS
@@ -23,6 +23,8 @@ from harnice.utils import trace_overlays as drawn_overlays
 # them with print_scale equal to this scale so lengths print at the sizes given.
 # Under the overlays the diagram shows only its devices: show_harnesses,
 # show_mating_connectors and show_harness_labels are False unless set True.
+# A subsystem whose Trace overlay is "adopt" shows the sheet's overlays too,
+# or its plain wires when it has none of them.
 #
 # build_utils.run_macro(
 #     "block-diagram-svg-exporter",
@@ -385,12 +387,20 @@ if __name__ == "__main__":
         else:
             start, _open_end, _close_start, end = span
         diagram_text = diagram_text[:start] + group + diagram_text[end:]
+        diagram_text = system_symbol_utils.adopt_trace_overlays(diagram_text, overlays)
     else:
         skinny_markup = [drawn_overlays.read_markup(name) for name in drawn_overlays.SKINNY_NAMES]
         if any(markup is not None for markup in skinny_markup):
             diagram_text = block_diagram_utils.replace_block_diagram_applied_traces(
                 diagram_text, *[markup or "" for markup in skinny_markup]
             )
+            # SKINNY_NAMES and _TRACE_FLAGS are in the same order.
+            shown = [
+                name
+                for name, flag in zip(drawn_overlays.SKINNY_NAMES, _TRACE_FLAGS)
+                if _flag(flag)
+            ]
+            diagram_text = system_symbol_utils.adopt_trace_overlays(diagram_text, shown)
         else:
             # Build instructions written before trace_overlays: draw the traces
             # from svg_utils.trace_overlay_style, as before.
